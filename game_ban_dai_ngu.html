@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#4338ca">
+<title>เกมบันไดงู | Computer Adventure</title>
+<style>
+:root{--ink:#18213b;--purple:#4338ca;--light:#eef2ff;--gold:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif;background:linear-gradient(135deg,#e0e7ff,#fdf2f8);color:var(--ink)}
+header{padding:24px 16px;text-align:center;color:white;background:linear-gradient(120deg,#312e81,#6366f1)}
+header h1{margin:0;font-size:clamp(25px,5vw,38px)}header p{margin:6px 0 0}
+main{max-width:1050px;margin:18px auto;padding:0 12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,1fr);gap:14px}
+.panel{background:#fff;border-radius:18px;padding:16px;box-shadow:0 8px 25px #312e8115}
+h2{font-size:19px;margin:0 0 12px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.cell{aspect-ratio:1;border-radius:10px;background:#eef2ff;border:1px solid #c7d2fe;display:flex;flex-direction:column;justify-content:space-between;padding:5px;position:relative;min-width:0}
+.cell:nth-child(4n+2){background:#fdf2f8;border-color:#fbcfe8}.cell:nth-child(4n+3){background:#ecfdf5;border-color:#a7f3d0}
+.num{font-size:11px;font-weight:800;color:#64748b}.symbol{font-size:clamp(15px,3vw,24px);text-align:center}.tokens{font-size:12px;text-align:center;line-height:1.2;font-weight:800}
+.cell.start{background:#dcfce7}.cell.finish{background:#fef3c7;border-color:#f59e0b}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:10px}
+input,button{font:inherit}input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;margin:5px 0 10px}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--purple);color:white;font-weight:750;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#e0e7ff;color:#312e81}.wide{width:100%}
+.playerrow{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:10px;background:#f8fafc;margin:7px 0;font-size:14px}
+.playerrow.active{outline:2px solid #818cf8;background:#eef2ff}
+.dice{font-size:44px;text-align:center;margin:2px}.status{background:#f8fafc;padding:10px;border-radius:10px;min-height:48px;font-size:14px}
+.small{font-size:12px;color:#64748b;line-height:1.5}.question{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin:10px 0}
+.answer{display:block;width:100%;margin:6px 0;text-align:left;background:#fff7ed;color:#78350f;border:1px solid #fed7aa}
+#qr{display:flex;justify-content:center;min-height:40px;margin:10px auto}#qr img{max-width:190px;border:8px solid white}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid #e2e8f0}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+@media(max-width:760px){main{grid-template-columns:1fr}.board{gap:3px}.cell{border-radius:7px;padding:3px}.num{font-size:9px}.tokens{font-size:10px}}
+</style>
+</head>
+<body>
+<header><h1>🐍 เกมบันไดงู</h1><p>COMPUTER ADVENTURE • เรียนรู้คอมพิวเตอร์ผ่านการผจญภัย</p></header>
+<main>
+<section class="panel">
+<h2>🗺️ กระดานผจญภัย</h2>
+<div class="board" id="board"></div>
+<div class="legend"><span>🪜 บันได = เดินขึ้น</span><span>🐍 งู = ถอยลง</span><span>🔵 ผู้เล่น 1</span><span>🟣 ผู้เล่น 2</span></div>
+<p class="small">เดินจากช่อง 1 ไปยังช่อง 30 ระวังงูและใช้บันไดให้เป็นประโยชน์! ช่องพิเศษจะมีคำถามคอมพิวเตอร์</p>
+</section>
+<aside class="panel">
+<h2>👥 ตั้งค่าผู้เล่น</h2>
+<label>ชื่อผู้เล่น 1</label><input id="p1name" maxlength="18" value="นักเรียน 1">
+<label>ชื่อผู้เล่น 2</label><input id="p2name" maxlength="18" value="นักเรียน 2">
+<button class="wide" id="start">เริ่มเกมใหม่</button>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><h2 style="margin:0">🎲 ถึงตาใคร?</h2><div class="dice" id="die">⚀</div></div>
+<div id="players"></div>
+<button class="wide" id="roll" disabled>ทอยลูกเต๋า</button>
+<div class="status" id="status" aria-live="polite" style="margin-top:10px">กด “เริ่มเกมใหม่” เพื่อเริ่มเล่น</div>
+<div id="quiz"></div>
+</aside>
+<section class="panel">
+<h2>🏆 ตารางคะแนนรอบนี้</h2>
+<div id="scores" class="small">ยังไม่มีผลการแข่งขัน</div>
+</section>
+<section class="panel">
+<h2>📲 สร้าง QR Code สำหรับแชร์เกม</h2>
+<p class="small">นำไฟล์เกมนี้ไปเผยแพร่บนเว็บไซต์ก่อน เช่น GitHub Pages หรือเว็บโฮสต์ที่โรงเรียนใช้ จากนั้นวาง URL ที่เปิดได้สาธารณะในช่องนี้ QR Code จะพานักเรียนไปยังเกม</p>
+<label>ลิงก์เว็บไซต์เกม (URL)</label><input id="gameurl" placeholder="https://example.com/game">
+<button class="wide" id="makeqr">สร้าง QR Code</button><div id="qr"></div>
+<button class="secondary wide" id="downloadqr" style="display:none">บันทึก QR Code</button>
+<p class="small" id="qrmsg">หมายเหตุ: QR Code จะใช้งานได้เมื่อลิงก์เกมออนไลน์และเปิดได้จากโทรศัพท์ของนักเรียน</p>
+</section>
+</main>
+<footer>เกมเพื่อการเรียนรู้วิชาคอมพิวเตอร์ • เล่นได้บนมือถือและคอมพิวเตอร์</footer>
+<script>
+const ladders={3:11,8:16,15:24,22:28},snakes={14:5,26:18,29:21};
+const questions=[
+{q:"อุปกรณ์ใดใช้ป้อนข้อมูลเข้าสู่คอมพิวเตอร์?",a:["จอภาพ","แป้นพิมพ์","ลำโพง"],c:1},
+{q:"CPU มีหน้าที่หลักอย่างไร?",a:["ประมวลผลข้อมูล","พิมพ์เอกสาร","แสดงภาพ"],c:0},
+{q:"ข้อใดเป็นอุปกรณ์แสดงผล?",a:["เมาส์","สแกนเนอร์","จอภาพ"],c:2},
+{q:"โปรแกรมใดใช้ท่องเว็บไซต์?",a:["เว็บเบราว์เซอร์","เครื่องคิดเลข","โปรแกรมวาดภาพ"],c:0},
+{q:"รหัสผ่านที่ดีควรเป็นอย่างไร?",a:["ใช้ 123456","เดายากและไม่บอกผู้อื่น","ใช้ชื่อเล่นอย่างเดียว"],c:1},
+{q:"อินเทอร์เน็ตคืออะไร?",a:["เครือข่ายคอมพิวเตอร์ทั่วโลก","อุปกรณ์เก็บข้อมูล","ชนิดของแป้นพิมพ์"],c:0},
+{q:"ไฟล์ภาพมักมีนามสกุลใด?",a:[".jpg"," .mp3",".exe"],c:0},
+{q:"เมาส์จัดเป็นอุปกรณ์ประเภทใด?",a:["แสดงผล","รับข้อมูล","ประมวลผล"],c:1}
+];
+let players=[],turn=0,locked=false,finished=false,roundScores=[];
+const $=id=>document.getElementById(id);
+function buildBoard(){const b=$("board");b.innerHTML="";for(let n=30;n>=1;n--){let d=document.createElement("div");d.className="cell"+(n===1?" start":"")+(n===30?" finish":"");let symbol=ladders[n]?"🪜":snakes[n]?"🐍":n===1?"🚩":n===30?"🏁":([6,10,17,23].includes(n)?"❔":"");d.innerHTML=`<span class="num">${n}</span><span class="symbol">${symbol}</span><span class="tokens" id="tokens-${n}"></span>`;b.appendChild(d)}}
+function render(){document.querySelectorAll(".tokens").forEach(x=>x.textContent="");players.forEach((p,i)=>{if(p.pos>0){let el=$("tokens-"+p.pos);if(el)el.textContent+=(i===0?"🔵":"🟣")}});$("players").innerHTML=players.map((p,i)=>`<div class="playerrow ${i===turn&&!finished?"active":""}"><span>${i===0?"🔵":"🟣"} ${escapeHtml(p.name)}</span><b>ช่อง ${p.pos} • ${p.score} คะแนน</b></div>`).join("");$("scores").innerHTML=players.length?`<table><tr><th>ผู้เล่น</th><th>ตำแหน่ง</th><th>คะแนน</th></tr>${players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.pos}/30</td><td>${p.score}</td></tr>`).join("")}</table>`:"ยังไม่มีผลการแข่งขัน";$("roll").disabled=!players.length||locked||finished}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function start(){players=[{name:$("p1name").value.trim()||"นักเรียน 1",pos:0,score:0},{name:$("p2name").value.trim()||"นักเรียน 2",pos:0,score:0}];turn=0;locked=false;finished=false;$("die").textContent="⚀";$("quiz").innerHTML="";$("status").textContent="เริ่มแล้ว! ผู้เล่นคนแรกกดทอยลูกเต๋า";render()}
+function nextTurn(){turn=(turn+1)%players.length;locked=false;render()}
+function askQuiz(p){locked=true;const q=questions[Math.floor(Math.random()*questions.length)];$("quiz").innerHTML=`<div class="question"><b>❔ คำถามคอมพิวเตอร์</b><p>${q.q}</p>${q.a.map((a,i)=>`<button class="answer" data-i="${i}">${String.fromCharCode(65+i)}. ${a}</button>`).join("")}</div>`;$("quiz").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{let correct=Number(btn.dataset.i)===q.c;if(correct){p.score+=10;$("status").textContent="✅ ถูกต้อง! ได้รับ 10 คะแนน"}else $("status").textContent="❌ ยังไม่ถูกต้อง คำตอบคือ "+q.a[q.c];$("quiz").innerHTML="";nextTurn()})}
+function roll(){if(locked||finished)return;let p=players[turn],n=Math.floor(Math.random()*6)+1;$("die").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];let target=p.pos+n;if(target>30){$("status").textContent=`ทอยได้ ${n} แต้ม แต่ต้องได้เลขพอดีเพื่อเข้าเส้นชัย`;nextTurn();return}p.pos=target;let msg=`${p.name} ทอยได้ ${n} เดินไปช่อง ${target}`;if(ladders[target]){p.pos=ladders[target];p.score+=5;msg+=` 🪜 ขึ้นบันไดไปช่อง ${p.pos} (+5 คะแนน)`}else if(snakes[target]){p.pos=snakes[target];p.score=Math.max(0,p.score-3);msg+=` 🐍 เจองู! ถอยไปช่อง ${p.pos} (-3 คะแนน)`} $("status").textContent=msg;render();if(p.pos===30){finished=true;p.score+=20;$("status").textContent=`🏆 ${p.name} เข้าเส้นชัยเป็นคนแรก! โบนัส 20 คะแนน`;render();return}if([6,10,17,23,27].includes(p.pos)){askQuiz(p)}else nextTurn()}
+$("start").onclick=start;$("roll").onclick=roll;buildBoard();render();
+$("makeqr").onclick=()=>{let url=$("gameurl").value.trim();if(!/^https?:\/\/.+/i.test(url)){$("qrmsg").textContent="กรุณาใส่ URL เว็บไซต์ที่ขึ้นต้นด้วย https:// หรือ http://";return}let img=document.createElement("img");img.alt="QR Code สำหรับเข้าเกม";img.src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data="+encodeURIComponent(url);img.onload=()=>{$("qr").innerHTML="";$("qr").appendChild(img);$("downloadqr").style.display="block";$("qrmsg").textContent="สแกน QR Code เพื่อเปิดเกม: "+url};img.onerror=()=>$("qrmsg").textContent="สร้าง QR ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";};
+$("downloadqr").onclick=()=>{let img=$("qr").querySelector("img");if(!img)return;let a=document.createElement("a");a.href=img.src;a.download="qr-game-ban-dai-ngu.png";a.click()};
+</script>
+</body></html>
